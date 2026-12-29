@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bedrock Agents and Knowledge Base</title>
+  <link rel="stylesheet" href="static/style.css">
+  <script type="module" src="static/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="./" aria-label="Sample home">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M9 9h18v18H9zM9 18h18M18 9v18"/><circle cx="9" cy="9" r="3"/><circle cx="27" cy="9" r="3"/><circle cx="9" cy="27" r="3"/><circle cx="27" cy="27" r="3"/><circle cx="18" cy="18" r="3"/></svg>
+      <span>Bedrock RAG Sample</span>
+    </a>
+    <div class="header-note"><span class="status-dot" id="status-dot"></span><span id="connection-status">Connecting to Knowledge Base</span></div>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <p class="eyebrow">AMAZON BEDROCK SAMPLE</p>
+      <h1>Bedrock Agents<br>and Knowledge Base</h1>
+      <p class="intro">Compare three agent implementations on two models with shared sources and tools.</p>
+      <div class="scope-stats">
+        <div><strong id="product-count">—</strong><span>Sample products</span></div>
+        <div><strong id="document-count">—</strong><span>Sample documents</span></div>
+      </div>
+      <section class="sample-section">
+        <div class="section-caption"><h2>Example questions</h2></div>
+        <button class="sample" data-question="Which US model supports Wi-Fi 7 and at least 500 clients? Give its power requirements and installation steps."><span class="sample-number">01</span><span>Filter products and check installation<span class="sample-detail">Catalog filters and installation guides</span></span><span class="sample-arrow">↗</span></button>
+        <button class="sample" data-question="Compare the power supply and maximum draw for LAB240 in the US and EN catalogs."><span class="sample-number">02</span><span>Compare specifications<span class="sample-detail">US / EN · LAB240</span></span><span class="sample-arrow">↗</span></button>
+        <button class="sample" data-question="What does a pulsing amber light on LAB240 mean?"><span class="sample-number">03</span><span>Look up a status light<span class="sample-detail">LAB240 FAQ</span></span><span class="sample-arrow">↗</span></button>
+        <button class="sample" data-question="How do I configure a guest SSID and VLAN in Lab Controller 2.0?"><span class="sample-number">04</span><span>Configure guest Wi-Fi<span class="sample-detail">Lab Controller 2.0 guide</span></span><span class="sample-arrow">↗</span></button>
+      </section>
+      <section class="catalog-panel">
+        <div class="panel-heading"><h2>US sample catalog</h2></div>
+        <p class="catalog-note">Fictional product specifications</p>
+        <div id="catalog" class="catalog"></div>
+      </section>
+      <details class="environment">
+        <summary>Runtime configuration</summary>
+        <dl id="environment-info"></dl>
+        <p>The default search scope includes the US catalog and shared documents.</p>
+      </details>
+    </aside>
+
+    <div class="main-panel">
+      <div id="error" class="error-message" role="alert" hidden></div>
+      <section id="comparison-panel" class="comparison-panel" aria-live="polite">
+        <div class="panel-heading"><h2>Agent comparison</h2><span id="comparison-state" class="muted">Ready</span></div>
+        <div id="comparison-grid" class="comparison-grid"></div>
+        <p class="comparison-note"><span id="comparison-endpoint">Bedrock Mantle · Responses / Managed Agents</span> · SDK thinking effort = <span id="comparison-effort">low</span><br>Learn about <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/bedrock-managed-agents-openai.html" target="_blank" rel="noopener noreferrer">Bedrock Managed Agents, powered by OpenAI</a>. BMA uses service-default thinking effort. Timing includes initialization.</p>
+      </section>
+      <section id="single-panel" class="answer-panel" aria-live="polite" hidden>
+        <div class="panel-heading"><h2 id="single-model-name">Codex SDK · Single answer</h2><span id="answer-state" class="muted">Ready</span></div>
+        <div id="empty-state" class="empty-state">
+          <div class="evidence-symbol" aria-hidden="true"><span></span><span></span><span></span><i>↗</i></div>
+          <h3>Ask the catalog</h3>
+          <p>Ask about specifications, installation, or configuration.</p>
+        </div>
+        <div id="loading" class="loading-state" hidden><span class="spinner"></span><div><strong>Running query</strong><p>Calling tools · <span id="elapsed">0</span> s</p></div></div>
+        <article id="answer" class="answer-content" hidden></article>
+        <div id="metrics" class="metrics" hidden></div>
+        <section id="sources" class="sources" hidden><div class="section-caption"><h3>Sources</h3><span id="source-count"></span></div><div id="source-list"></div></section>
+        <details id="trace" class="trace" hidden><summary id="trace-summary">Tool calls</summary><ol id="trace-list"></ol></details>
+      </section>
+      <section class="question-panel">
+        <div class="panel-heading">
+          <h2>Ask a question</h2>
+          <div class="query-controls">
+            <span class="scope-label">Scope <strong class="fixed-scope">US</strong></span>
+            <label class="scope-label">Thinking effort<select id="thinking-effort" aria-label="Thinking effort" title="Applies to the SDK agents. BMA uses the service default."><option value="low" selected>low</option><option value="medium">medium</option><option value="high">high</option></select></label>
+          </div>
+        </div>
+        <div class="mode-switch" role="group" aria-label="Run mode">
+          <button type="button" data-mode="compare" aria-pressed="true">Compare agents</button>
+          <button type="button" data-mode="single" aria-pressed="false">Single answer</button>
+          <span>Shared sources and MCP tools</span>
+        </div>
+        <details id="prompt-editor" class="prompt-editor">
+          <summary>Shared agent prompt <span id="prompt-status">Loading</span></summary>
+          <div class="prompt-body">
+            <div class="prompt-heading">
+              <label for="agent-instructions">Instructions</label>
+              <button id="prompt-reset" type="button" class="secondary" disabled>Reset</button>
+            </div>
+            <p class="prompt-note">Edits apply to the next question and are saved in this browser.</p>
+            <textarea id="agent-instructions" rows="12" maxlength="12000" spellcheck="false" disabled aria-describedby="prompt-boundary"></textarea>
+            <p id="prompt-boundary" class="prompt-note">The app validates answer structure and citations across agents.</p>
+            <details class="prompt-adapters">
+              <summary>Adapter and output requirements</summary>
+              <ul>
+                <li>Pydantic AI uses the Answer model.</li>
+                <li>Codex SDK uses the same JSON Schema.</li>
+                <li>BMA receives these additional JSON output instructions.</li>
+              </ul>
+              <pre id="bma-output-instructions"></pre>
+            </details>
+          </div>
+        </details>
+        <form id="question-form">
+          <label class="sr-only" for="question">Question</label>
+          <textarea id="question" maxlength="4000" rows="4" placeholder="What power and mount does LAB360 need?" required></textarea>
+          <div class="form-footer"><span id="form-note">3 agents × 2 models</span><div class="form-actions"><button id="stop-comparison" type="button" class="secondary" hidden>Stop</button><button id="submit" class="primary" type="submit" disabled>Compare <span aria-hidden="true">→</span></button></div></div>
+        </form>
+      </section>
+    </div>
+  </main>
+  <section id="kb-explorer" class="kb-explorer">
+    <div class="kb-heading">
+      <div><p class="eyebrow">MANAGED KNOWLEDGE BASE</p><h2>Knowledge Base Explorer</h2></div>
+      <button id="kb-refresh" class="secondary" type="button">Refresh</button>
+    </div>
+    <p class="kb-intro"><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-build-managed.html" target="_blank" rel="noopener noreferrer">Amazon Bedrock Managed Knowledge Base</a> indexes Markdown from S3. Browse the document inventory, inspect metadata, or run a direct search.</p>
+    <div id="kb-error" class="error-message" role="alert" hidden></div>
+    <div id="kb-stats" class="kb-stats"><span>Loading Knowledge Base…</span></div>
+    <div class="kb-flow" aria-label="Knowledge Base pipeline">
+      <div><strong>01 · Raw Data</strong><span>S3 Markdown + metadata.json</span></div><span class="flow-arrow">→</span>
+      <div><strong>02 · Parse &amp; Chunk</strong><span>Managed parsing and chunking</span></div><span class="flow-arrow">→</span>
+      <div><strong>03 · Managed Index</strong><span>Managed embeddings and index</span></div><span class="flow-arrow">→</span>
+      <div><strong>04 · Retrieve</strong><span>content + metadata + score</span></div>
+    </div>
+    <div class="kb-tabs" role="group" aria-label="Knowledge Base view">
+      <button type="button" data-kb-tab="documents" aria-pressed="true">Documents and metadata</button>
+      <button type="button" data-kb-tab="retrieve" aria-pressed="false">Retrieved chunks</button>
+    </div>
+    <div id="kb-documents-pane" class="kb-browser">
+      <aside class="kb-document-sidebar">
+        <label for="kb-document-filter">Indexed documents</label>
+        <input id="kb-document-filter" placeholder="Filter by model, title, or type">
+        <div id="kb-document-list" class="kb-document-list"></div>
+      </aside>
+      <div class="kb-inspector">
+        <div class="kb-document-heading"><h3 id="kb-document-title">Select a document</h3><span id="kb-document-state" class="muted"></span></div>
+        <div class="kb-view-tabs" role="group" aria-label="Document content view">
+          <button type="button" data-kb-view="metadata" aria-pressed="true">Metadata key/value</button>
+          <button type="button" data-kb-view="raw" aria-pressed="false">Uploaded Markdown</button>
+          <button type="button" data-kb-view="managed" aria-pressed="false">Parsed text</button>
+        </div>
+        <div id="kb-metadata-view">
+          <p class="kb-provenance">Uploaded metadata sidecar used for filtering and citation mapping.</p>
+          <div id="kb-metadata-table" class="kv-table-wrap"></div>
+          <details class="kb-json"><summary>Show metadata JSON</summary><pre id="kb-sidecar-json"></pre></details>
+        </div>
+        <div id="kb-raw-view" hidden><p class="kb-provenance">S3 GetObject · Uploaded Markdown</p><pre id="kb-raw-content" class="kb-content"></pre></div>
+        <div id="kb-managed-view" hidden><p class="kb-provenance">Bedrock GetDocumentContent · Parsed text</p><pre id="kb-managed-content" class="kb-content"></pre></div>
+      </div>
+    </div>
+    <div id="kb-retrieve-pane" hidden>
+      <form id="kb-retrieve-form" class="kb-retrieve-form">
+        <label for="kb-retrieve-query">Search the Knowledge Base</label>
+        <input id="kb-retrieve-query" value="LAB360 power supply" minlength="2" maxlength="2000" required>
+        <button id="kb-retrieve-submit" class="primary" type="submit">Retrieve →</button>
+      </form>
+      <p class="kb-provenance">Calls Retrieve for up to five chunks from the US catalog and shared documents.</p>
+      <div class="kb-browser">
+        <aside class="kb-document-sidebar"><div id="kb-chunk-list" class="kb-document-list"></div></aside>
+        <div class="kb-inspector">
+          <div class="kb-document-heading"><h3 id="kb-chunk-title">Select a chunk</h3><span id="kb-chunk-score" class="muted"></span></div>
+          <div id="kb-chunk-metadata" class="kv-table-wrap"></div>
+          <p class="kb-provenance">content.text · Retrieved passage</p>
+          <pre id="kb-chunk-content" class="kb-content"></pre>
+          <details class="kb-json"><summary>Show retrieval JSON</summary><pre id="kb-chunk-json"></pre></details>
+        </div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>
